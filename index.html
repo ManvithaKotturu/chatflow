@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatFlow - Modern Chat App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #f0f2f5;
+        }
+
+        .chat-container {
+            display: flex;
+            height: 100vh;
+            background-color: #f0f2f5;
+        }
+        
+        .sidebar {
+            width: 320px;
+            background-color: #ffffff;
+            border-right: 1px solid #e5e7eb;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #f0f2f5;
+        }
+        
+        .message-bubble {
+            max-width: 320px;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            word-break: break-words;
+        }
+        
+        .message-sent {
+            background-color: #dcf8c6;
+            margin-left: auto;
+        }
+        
+        .message-received {
+            background-color: #ffffff;
+        }
+        
+        .input-area {
+            background-color: #ffffff;
+            border-top: 1px solid #e5e7eb;
+            padding: 16px;
+        }
+        
+        .message-input {
+            width: 100%;
+            padding: 8px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 9999px;
+            outline: none;
+        }
+        
+        .message-input:focus {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+        }
+
+        .online-indicator {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 12px;
+            height: 12px;
+            background-color: #10b981;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+        }
+
+        .unread-badge {
+            background-color: #0ea5e9;
+            color: white;
+            font-size: 12px;
+            border-radius: 9999px;
+            padding: 2px 6px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .status-check {
+            color: #6b7280;
+        }
+
+        .status-check.read {
+            color: #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Header -->
+            <div class="bg-blue-600 text-white p-4">
+                <div class="flex items-center justify-between">
+                                         <div class="flex items-center space-x-3">
+                         <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=150&h=150&fit=crop&crop=face" 
+                              alt="You" class="w-10 h-10 rounded-full">
+                        <div>
+                            <h2 class="font-semibold">You</h2>
+                            <p class="text-sm text-blue-100">Online</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button class="p-2 hover:bg-blue-500 rounded-full transition-colors">
+                            <i data-lucide="filter" class="w-5 h-5"></i>
+                        </button>
+                        <button class="p-2 hover:bg-blue-500 rounded-full transition-colors">
+                            <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="p-4 border-b border-gray-200">
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5"></i>
+                    <input type="text" placeholder="Search or start new chat" 
+                           class="w-full pl-10 pr-4 py-2 bg-gray-100 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+            </div>
+
+            <!-- Chat List -->
+            <div class="flex-1 overflow-y-auto" id="chatList">
+                <!-- Chat items will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-area">
+            <!-- Welcome Screen -->
+            <div id="welcomeScreen" class="flex items-center justify-center h-full">
+                <div class="text-center text-gray-600">
+                    <div class="text-6xl mb-4">💬</div>
+                    <h2 class="text-2xl font-semibold mb-2">Welcome to ChatFlow</h2>
+                    <p class="text-lg">Select a chat to start messaging</p>
+                </div>
+            </div>
+
+            <!-- Active Chat (hidden initially) -->
+            <div id="activeChat" class="hidden h-full flex flex-col">
+                <!-- Chat Header -->
+                <div id="chatHeader" class="bg-white border-b border-gray-200 px-6 py-4">
+                    <!-- Header content will be populated by JavaScript -->
+                </div>
+                
+                <!-- Messages Area -->
+                <div class="flex-1 overflow-y-auto p-4 bg-gray-50" id="messagesArea">
+                    <!-- Messages will be populated by JavaScript -->
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-area">
+                    <form id="messageForm" class="flex items-center space-x-2">
+                        <button type="button" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <i data-lucide="smile" class="w-5 h-5 text-gray-600"></i>
+                        </button>
+                        
+                        <button type="button" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <i data-lucide="paperclip" class="w-5 h-5 text-gray-600"></i>
+                        </button>
+                        
+                        <input type="text" id="messageInput" placeholder="Type a message" 
+                               class="flex-1 message-input">
+                        
+                        <button type="submit" id="sendButton" 
+                                class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-full transition-colors">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Mock data
+        const mockUsers = [
+            {
+                id: '1',
+                name: 'Dad',
+                avatar: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=150&h=150&fit=crop&crop=face',
+                status: 'online',
+            },
+            {
+                id: '2',
+                name: 'Mom',
+                avatar: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=150&h=150&fit=crop&crop=face',
+                status: 'online',
+            },
+            {
+                id: '3',
+                name: 'Chinnu',
+                avatar: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=150&h=150&fit=crop&crop=face',
+                status: 'away',
+                lastSeen: '2 minutes ago',
+            },
+            {
+                id: '4',
+                name: 'Surya',
+                avatar: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=150&h=150&fit=crop&crop=face',
+                status: 'offline',
+                lastSeen: '1 hour ago',
+            },
+            {
+                id: '5',
+                name: 'Manusha',
+                avatar: 'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=150&h=150&fit=crop&crop=face',
+                status: 'online',
+            },
+        ];
+
+        const currentUser = {
+            id: 'current',
+            name: 'You',
+            avatar: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=150&h=150&fit=crop&crop=face',
+            status: 'online',
+        };
+
+        const mockMessages = {
+            '1': [
+                {
+                    id: '1',
+                    content: 'Hey beta! How\'s your day going?',
+                    senderId: '1',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 5),
+                    status: 'read',
+                },
+                {
+                    id: '2',
+                    content: 'Hi Dad! It\'s going great! Just finished working on a new project.',
+                    senderId: 'current',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 4),
+                    status: 'read',
+                },
+                {
+                    id: '3',
+                    content: 'That sounds exciting! What kind of project?',
+                    senderId: '1',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 3),
+                    status: 'read',
+                },
+                {
+                    id: '4',
+                    content: 'It\'s a chat application called ChatFlow. Pretty cool stuff!',
+                    senderId: 'current',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 2),
+                    status: 'delivered',
+                },
+            ],
+            '2': [
+                {
+                    id: '5',
+                    content: 'Hi Mom! Do you want to grab coffee later?',
+                    senderId: 'current',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 30),
+                    status: 'read',
+                },
+                {
+                    id: '6',
+                    content: 'Sure beta! That sounds great. What time works for you?',
+                    senderId: '2',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 25),
+                    status: 'read',
+                },
+            ],
+            '3': [
+                {
+                    id: '7',
+                    content: 'Chinnu, did you finish your homework?',
+                    senderId: 'current',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 60),
+                    status: 'delivered',
+                },
+            ],
+            '4': [
+                {
+                    id: '8',
+                    content: 'Surya, thanks for the beautiful sunrise photo!',
+                    senderId: 'current',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2),
+                    status: 'read',
+                },
+                {
+                    id: '9',
+                    content: 'You\'re welcome! It was really amazing this morning.',
+                    senderId: '4',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 1.5),
+                    status: 'read',
+                },
+            ],
+            '5': [
+                {
+                    id: '10',
+                    content: 'Manusha, are you free for a quick call tomorrow?',
+                    senderId: 'current',
+                    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3),
+                    status: 'read',
+                },
+            ],
+        };
+
+        const mockChats = [
+            {
+                id: '1',
+                participants: [mockUsers[0], currentUser],
+                lastMessage: mockMessages['1'][mockMessages['1'].length - 1],
+                unreadCount: 0,
+            },
+            {
+                id: '2',
+                participants: [mockUsers[1], currentUser],
+                lastMessage: mockMessages['2'][mockMessages['2'].length - 1],
+                unreadCount: 0,
+            },
+            {
+                id: '3',
+                participants: [mockUsers[2], currentUser],
+                lastMessage: mockMessages['3'][mockMessages['3'].length - 1],
+                unreadCount: 1,
+            },
+            {
+                id: '4',
+                participants: [mockUsers[3], currentUser],
+                lastMessage: mockMessages['4'][mockMessages['4'].length - 1],
+                unreadCount: 0,
+            },
+            {
+                id: '5',
+                participants: [mockUsers[4], currentUser],
+                lastMessage: mockMessages['5'][mockMessages['5'].length - 1],
+                unreadCount: 0,
+            },
+        ];
+
+        // State
+        let currentChat = null;
+        let currentMessages = [];
+
+        // Utility functions
+        function formatTime(date) {
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / (1000 * 60));
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+            if (minutes < 1) return 'now';
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            if (days < 7) return `${days}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'sent':
+                    return '<i data-lucide="check" class="w-4 h-4 status-check"></i>';
+                case 'delivered':
+                    return '<i data-lucide="check-check" class="w-4 h-4 status-check"></i>';
+                case 'read':
+                    return '<i data-lucide="check-check" class="w-4 h-4 status-check read"></i>';
+                default:
+                    return '';
+            }
+        }
+
+        // Render functions
+        function renderChatList() {
+            const chatList = document.getElementById('chatList');
+            chatList.innerHTML = mockChats.map(chat => {
+                const otherUser = chat.participants.find(p => p.id !== currentUser.id);
+                const isActive = currentChat?.id === chat.id;
+                
+                return `
+                    <div class="flex items-center p-4 cursor-pointer hover:bg-gray-50 transition-colors ${isActive ? 'bg-gray-100' : ''}" 
+                         onclick="selectChat('${chat.id}')">
+                        <div class="relative">
+                            <img src="${otherUser.avatar}" alt="${otherUser.name}" class="w-12 h-12 rounded-full">
+                            ${otherUser.status === 'online' ? '<div class="online-indicator"></div>' : ''}
+                        </div>
+                        
+                        <div class="flex-1 ml-4 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-semibold text-gray-900 truncate">${otherUser.name}</h3>
+                                ${chat.lastMessage ? `<span class="text-xs text-gray-500">${formatTime(chat.lastMessage.timestamp)}</span>` : ''}
+                            </div>
+                            
+                            <div class="flex items-center justify-between mt-1">
+                                <p class="text-sm text-gray-600 truncate flex-1">
+                                    ${chat.lastMessage ? 
+                                        (chat.lastMessage.senderId === currentUser.id ? 
+                                            `You: ${chat.lastMessage.content}` : 
+                                            chat.lastMessage.content) : 
+                                        'No messages yet'}
+                                </p>
+                                ${chat.unreadCount > 0 ? `<span class="ml-2 unread-badge">${chat.unreadCount}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Re-initialize icons
+            lucide.createIcons();
+        }
+
+        function renderChatHeader(chat) {
+            const otherUser = chat.participants.find(p => p.id !== currentUser.id);
+            const statusText = otherUser.status === 'online' ? 'online' : 
+                              otherUser.lastSeen ? `last seen ${otherUser.lastSeen}` : 'offline';
+            
+            document.getElementById('chatHeader').innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <img src="${otherUser.avatar}" alt="${otherUser.name}" class="w-10 h-10 rounded-full">
+                            ${otherUser.status === 'online' ? '<div class="online-indicator"></div>' : ''}
+                        </div>
+                        
+                        <div>
+                            <h2 class="font-semibold text-gray-900">${otherUser.name}</h2>
+                            <p class="text-sm text-gray-600">${statusText}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-2">
+                        <button class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <i data-lucide="search" class="w-5 h-5 text-gray-600"></i>
+                        </button>
+                        <button class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <i data-lucide="phone" class="w-5 h-5 text-gray-600"></i>
+                        </button>
+                        <button class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <i data-lucide="video" class="w-5 h-5 text-gray-600"></i>
+                        </button>
+                        <button class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <i data-lucide="more-vertical" class="w-5 h-5 text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            lucide.createIcons();
+        }
+
+        function renderMessages() {
+            const messagesArea = document.getElementById('messagesArea');
+            messagesArea.innerHTML = currentMessages.map(message => {
+                const isOwnMessage = message.senderId === currentUser.id;
+                return `
+                    <div class="flex ${isOwnMessage ? 'justify-end' : 'justify-start'} mb-2">
+                        <div class="message-bubble ${isOwnMessage ? 'message-sent' : 'message-received'}">
+                            <div class="text-gray-900 text-sm">${message.content}</div>
+                            <div class="flex items-center justify-end mt-1 space-x-1 ${isOwnMessage ? 'text-gray-500' : 'text-gray-400'}">
+                                <span class="text-xs">${formatTime(message.timestamp)}</span>
+                                ${isOwnMessage ? getStatusIcon(message.status) : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Scroll to bottom
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+            
+            lucide.createIcons();
+        }
+
+        // Event handlers
+        function selectChat(chatId) {
+            currentChat = mockChats.find(c => c.id === chatId);
+            currentMessages = mockMessages[chatId] || [];
+            
+            // Update UI
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('activeChat').classList.remove('hidden');
+            
+            renderChatHeader(currentChat);
+            renderMessages();
+            renderChatList(); // Update active state
+            
+            // Mark as read
+            currentChat.unreadCount = 0;
+        }
+
+        function sendMessage(content) {
+            if (!currentChat || !content.trim()) return;
+
+            const newMessage = {
+                id: Date.now().toString(),
+                content: content.trim(),
+                senderId: currentUser.id,
+                timestamp: new Date(),
+                status: 'sent',
+            };
+
+            currentMessages.push(newMessage);
+            currentChat.lastMessage = newMessage;
+            
+            renderMessages();
+            renderChatList();
+
+            // Simulate delivery and read status
+            setTimeout(() => {
+                newMessage.status = 'delivered';
+                renderMessages();
+            }, 1000);
+
+            setTimeout(() => {
+                newMessage.status = 'read';
+                renderMessages();
+            }, 2000);
+
+            // Simulate reply (30% chance)
+            if (Math.random() > 0.7) {
+                setTimeout(() => {
+                                         const replies = [
+                         "That's wonderful beta!",
+                         "I'm so proud of you!",
+                         "Thanks for sharing!",
+                         "Got it!",
+                         "Sounds great!",
+                         "I'll get back to you soon.",
+                         "Perfect!",
+                         "Let me think about it.",
+                         "Love you!",
+                         "Take care!",
+                         "That's amazing!",
+                         "Keep up the good work!",
+                     ];
+                    
+                    const replyMessage = {
+                        id: (Date.now() + 1).toString(),
+                        content: replies[Math.floor(Math.random() * replies.length)],
+                        senderId: currentChat.participants.find(p => p.id !== currentUser.id).id,
+                        timestamp: new Date(),
+                        status: 'sent',
+                    };
+
+                    currentMessages.push(replyMessage);
+                    currentChat.lastMessage = replyMessage;
+                    currentChat.unreadCount = (currentChat.unreadCount || 0) + 1;
+                    
+                    renderMessages();
+                    renderChatList();
+                }, 3000 + Math.random() * 5000);
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderChatList();
+            
+            // Message form handler
+            document.getElementById('messageForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const input = document.getElementById('messageInput');
+                const content = input.value;
+                input.value = '';
+                sendMessage(content);
+            });
+        });
+    </script>
+</body>
+</html> 
